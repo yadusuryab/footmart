@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import poster from "@/public/hero-image.avif";
+import poster from "@/public/hero2.avif";
 
 // Hoisted static markup. React never re-renders it. Zero icon-library bytes.
 const arrow = (
