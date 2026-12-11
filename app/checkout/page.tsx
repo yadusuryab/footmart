@@ -50,6 +50,7 @@ const COD_CHARGE = 300;
 const OUTSIDE_KERALA_ONLINE_EXTRA = 100; // online payment only
 const SHOE_CLEANER_PRICE = 80;
 const SOCKS_PRICE = 99;
+const TERMS_URL = "/T&C";
 
 // Any selected state other than Kerala. Empty state = not charged.
 const isOutsideKerala = (state: string) => {
@@ -330,6 +331,53 @@ const AddOn = ({
   </label>
 );
 
+const TermsCheck = ({
+  checked,
+  onToggle,
+}: {
+  checked: boolean;
+  onToggle: (value: boolean) => void;
+}) => (
+  <label
+    className={`${SELECTABLE} mt-4 ${
+      checked
+        ? "bg-primary shadow-[inset_0_0_0_2px_#000]"
+        : "bg-muted hover:bg-muted/70"
+    }`}
+  >
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={(e) => onToggle(e.target.checked)}
+      className="peer sr-only"
+    />
+    <span className={FOCUS_RING} />
+    <div className="flex items-start gap-3">
+      <span
+        aria-hidden
+        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-black transition-colors motion-reduce:transition-none ${
+          checked ? "bg-black text-primary" : ""
+        }`}
+      >
+        {checked && <CheckIcon className="h-3 w-3" />}
+      </span>
+      <span className="text-sm font-medium">
+        I have read and agree to the{" "}
+        <Link
+          href={TERMS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className="font-bold underline underline-offset-2"
+        >
+          Terms and Conditions
+        </Link>
+        .
+      </span>
+    </div>
+  </label>
+);
+
 const Row = ({
   label,
   value,
@@ -368,6 +416,7 @@ export default function CheckoutPage() {
   );
   const [addShoeCleaner, setAddShoeCleaner] = useState(false);
   const [addSocks, setAddSocks] = useState(false);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [currentStep, setCurrentStep] = useState<CheckoutStep>("payment");
   const [settings, setSettings] = useState<SiteSettings>({
     freeSocksOffer: false,
@@ -496,6 +545,11 @@ export default function CheckoutPage() {
     if (formErrors.length > 0) setFormErrors([]);
   };
 
+  const handleTermsToggle = (value: boolean) => {
+    setAgreedToTerms(value);
+    if (formErrors.length > 0) setFormErrors([]);
+  };
+
   const validate = () => {
     const d = customerDetails;
     const errors: string[] = [];
@@ -507,6 +561,8 @@ export default function CheckoutPage() {
     if (!d.state.trim()) errors.push("Select your state");
     if (!/^\d{6}$/.test(d.pincode.trim()))
       errors.push("Enter a 6-digit pincode");
+    if (!agreedToTerms)
+      errors.push("Tick the Terms and Conditions box to place your order");
     return errors;
   };
 
@@ -540,7 +596,7 @@ export default function CheckoutPage() {
           : `₹${COD_CHARGE} (Cash on Delivery)`;
 
       const msg =
-        `*${pairCount} PAIR SHOES ORDER*\n\n${productMessages}${freePairLine}\n\n*CUSTOMER DETAILS*\nName: ${customerDetails.name}\nInstagram: ${customerDetails.instagramId}\nAddress: ${customerDetails.address}\nDistrict: ${customerDetails.district}\nState: ${customerDetails.state}\nPincode: ${customerDetails.pincode}\nLandmark: ${customerDetails.landmark || "N/A"}\nContact No.1: ${customerDetails.contact1}\nContact No.2: ${customerDetails.contact2 || "N/A"}\n\n*ORDER SUMMARY*\nBase Price: ₹${BASE_PRICE}\nPair 1 Extra: ₹${pair1Extra}\nPair 2 Extra: ₹${pair2Extra}\n🎁 FREE Random Pair Included (Pair ${randomPairNo}, Size ${randomPairSize || "N/A"})\n${cleanerCharge > 0 ? `Add-on: Shoe Cleaner (+₹${SHOE_CLEANER_PRICE})\n` : ""}${socksCharge > 0 ? `Add-on: Flame Socks (+₹${SOCKS_PRICE})\n` : ""}Shipping: ${shippingLine}\n*GRAND TOTAL: ₹${totalAmount}*`.trim();
+        `*${pairCount} PAIR SHOES ORDER*\n\n${productMessages}${freePairLine}\n\n*CUSTOMER DETAILS*\nName: ${customerDetails.name}\nInstagram: ${customerDetails.instagramId}\nAddress: ${customerDetails.address}\nDistrict: ${customerDetails.district}\nState: ${customerDetails.state}\nPincode: ${customerDetails.pincode}\nLandmark: ${customerDetails.landmark || "N/A"}\nContact No.1: ${customerDetails.contact1}\nContact No.2: ${customerDetails.contact2 || "N/A"}\n\n*ORDER SUMMARY*\nBase Price: ₹${BASE_PRICE}\nPair 1 Extra: ₹${pair1Extra}\nPair 2 Extra: ₹${pair2Extra}\n🎁 FREE Random Pair Included (Pair ${randomPairNo}, Size ${randomPairSize || "N/A"})\n${cleanerCharge > 0 ? `Add-on: Shoe Cleaner (+₹${SHOE_CLEANER_PRICE})\n` : ""}${socksCharge > 0 ? `Add-on: Flame Socks (+₹${SOCKS_PRICE})\n` : ""}Shipping: ${shippingLine}\n*GRAND TOTAL: ₹${totalAmount}*\n\nTerms and Conditions: Accepted`.trim();
 
       const url = `https://wa.me/${site.phone}?text=${encodeURIComponent(msg)}`;
 
@@ -842,13 +898,20 @@ export default function CheckoutPage() {
             </button>
           )}
 
-          <p className="mt-4 text-xs text-muted-foreground">
-            By ordering you agree to the{" "}
-            <Link href="/terms" className="font-bold text-black underline">
-              Terms and Conditions
-            </Link>
-            .
-          </p>
+          {currentStep === "details" ? (
+            <TermsCheck checked={agreedToTerms} onToggle={handleTermsToggle} />
+          ) : (
+            <p className="mt-4 text-xs text-muted-foreground">
+              You will need to accept the{" "}
+              <Link
+                href={TERMS_URL}
+                className="font-bold text-black underline"
+              >
+                Terms and Conditions
+              </Link>{" "}
+              before ordering.
+            </p>
+          )}
         </section>
       </div>
 
